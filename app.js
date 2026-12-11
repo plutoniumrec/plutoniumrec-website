@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var CFG = window.PLUTONIUM_CONFIG || {};
+  var CFG = {};
   var EP = CFG.endpoints || {};
   var LIVE = !!CFG.useServer;
   var ICON = "assets/logo-icon.png";
@@ -56,16 +56,7 @@
   };
 
   /* ---------- data: presets, or live from the servers ---------- */
-  var PRESET_ROOMS = [
-    { id: "hub", name: "^PlutoniumHub", by: "@Plutonium", cap: 40, tags: ["hangout", "art", "games", "walkvr", "teleportvr", "pickup"] },
-    { id: "builders", name: "^BuildersLab", by: "@Plutonium", cap: 20, tags: ["build", "art", "teleportvr", "junior"] },
-    { id: "arcade", name: "^ArcadeRow", by: "@Plutonium", cap: 30, tags: ["games", "screen", "hangout", "pickup"] },
-    { id: "workshop", name: "^WorkshopOne", by: "@Plutonium", cap: 16, tags: ["build", "walkvr", "screen"] },
-    { id: "lounge", name: "^TheLounge", by: "@Plutonium", cap: 40, tags: ["hangout", "teleportvr", "junior"] },
-    { id: "studio", name: "^RoomSix", by: "@creator", cap: 12, tags: ["art", "hangout"] },
-    { id: "garden", name: "^RoomSeven", by: "@creator", cap: 24, tags: ["walkvr", "hangout", "junior"] },
-    { id: "vault", name: "^RoomEight", by: "@creator", cap: 8, tags: ["games", "pickup"] }
-  ];
+  var PRESET_ROOMS = [];
   var feedRooms = ["hub", "builders", "arcade"];
   var PRESET_PHOTOS = 10;
 
@@ -105,6 +96,7 @@
   }
   function feedPhotos() {
     if (livePhotos) return livePhotos.slice(0, 6);
+    if (!rooms.length) return [];
     return [1, 2, 3].map(function (n) { return photoObj("feed-" + n); });
   }
   function roomPhotos(id) {
@@ -323,15 +315,6 @@
       (user ? '<a class="linkish" href="#photo-' + p.key + '">View comments</a>' : '<button class="linkish" type="button" data-act="login">Log in to view comments for this photo</button>') +
       "</div></article>";
   }
-  function article() {
-    return '<article class="article"><div class="shot"><img src="' + ICON + '" alt=""></div>' +
-      '<div><h3>Headline goes here</h3><p>A short summary of the update sits under the headline. Nothing has been posted yet.</p></div></article>';
-  }
-  function eventRow() {
-    return '<article class="event"><div class="date">Date<b>--</b></div>' +
-      '<div><h3>Event name</h3><p>Hosted by @Plutonium in ^RoomName</p></div>' +
-      '<button class="btn" type="button" data-act="remind">Remind me</button></article>';
-  }
   function emptyBox(title, text) { return '<div class="panel" style="margin-top:0"><div class="empty"><b>' + esc(title) + "</b>" + esc(text) + "</div></div>"; }
   var views = {
     feed: { h: "Take A Look At What's Happening Right Now In Plutonium", html: function () {
@@ -339,8 +322,8 @@
       if (!l.length) return emptyBox(loadedOnce ? "No photos yet" : "Loading", loadedOnce ? "New photos from players will show up here." : "Getting the latest from the servers.");
       return '<div class="feed">' + l.map(feedPost).join("") + "</div>";
     } },
-    news: { h: "News", html: function () { return '<div class="list">' + [0, 1, 2].map(article).join("") + "</div>"; } },
-    events: { h: "Upcoming Events", html: function () { return '<div class="list">' + [0, 1, 2].map(eventRow).join("") + "</div>"; } },
+    news: { h: "News", html: function () { return emptyBox("No news yet", "Updates from Plutonium will show up here."); } },
+    events: { h: "Upcoming Events", html: function () { return emptyBox("No events yet", "Upcoming events will show up here."); } },
     rooms: { h: "Rooms", html: function () { return rooms.length ? '<div class="room-grid">' + rooms.map(roomCard).join("") + "</div>" : emptyBox(loadedOnce ? "No rooms yet" : "Loading", loadedOnce ? "Rooms will show up here as players publish them." : "Getting the latest from the servers."); } }
   };
   function tabBtn(v, label, icon) {
@@ -351,9 +334,7 @@
     var v = views[view];
     var feat = rooms.slice(0, 5);
     return '<section class="band" aria-label="Highlights"><div class="wrap"><div class="promos">' +
-      '<a class="promo" href="#creator-hub"><div class="art hub" aria-hidden="true"><div class="tiles"><div class="tile">Room Stats</div><div class="tile">Total Tokens</div><div class="tile">Earn Rewards</div></div></div><span class="lbl">View Creator Hub ' + I.chev + "</span></a>" +
       '<a class="promo" href="#get-plutonium"><div class="art dl" role="img" aria-label="Plutonium logo on a green background"></div><span class="lbl">Download For Free ' + I.chev + "</span></a>" +
-      '<a class="promo" href="#events"><div class="art ev"><div><div class="t">Your Featured Event Here</div><div class="s">Coming soon</div></div></div><span class="lbl">Plutonium Event Spotlight ' + I.chev + "</span></a>" +
       '</div></div></section>' +
       '<div class="wrap"><div class="tabs" role="group" aria-label="Browse">' +
       tabBtn("news", "News", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4l11 5V5L3 10Z"/><path d="M18 9a4 4 0 0 1 0 6"/></svg>') +
@@ -361,7 +342,7 @@
       tabBtn("rooms", "Rooms", '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v9h5v-6h4v6h5v-9h3L12 3Z"/></svg>') +
       '</div><div class="cols"><aside class="side" aria-labelledby="fr-h"><h2 class="h" id="fr-h">Featured Rooms</h2><div class="rooms">' +
       (feat.length ? feat.map(roomCard).join("") : '<p class="note-empty">' + (loadedOnce ? "No rooms yet." : "Loading rooms.") + "</p>") +
-      "</div>" + (LIVE ? "" : '<p class="preset-note">Preset rooms. Swap in your own.</p>') +
+      "</div>" +
       '</aside><main><h1 class="main-h">' + esc(v.h) + "</h1>" + v.html() + "</main></div></div>";
   }
 
@@ -461,7 +442,7 @@
       "</section></div>";
   }
   function downloadPage() {
-    var plats = [["PC", "Windows 10 and 11"], ["Meta Quest", "Quest 2, 3 and Pro"], ["PlayStation", "PS4 and PS5"], ["Xbox", "Xbox One and Series X|S"], ["iOS", "iPhone and iPad"], ["Android", "Phones and tablets"]];
+    var plats = [["PC", "Windows 10 and 11"], ["Meta Quest", "Quest 2, 3 and Pro"]];
     return '<div class="wrap page"><a class="back" href="#">' + I.back + 'Back to home</a>' +
       '<div class="dl-hero"><img src="' + WORD + '" alt="Plutonium"><h1>Download Plutonium</h1><p>Free to play. Pick your platform to get started, then jump into your first room.</p></div>' +
       '<div class="plats">' + plats.map(function (p) {
@@ -482,19 +463,20 @@
     [].forEach.call(document.querySelectorAll("#search .rtab"), function (b) {
       b.setAttribute("aria-selected", b.getAttribute("data-v") === sp.type ? "true" : "false");
     });
-    $("search-q").placeholder = sp.type === "rooms" ? "Search rooms" : "Search players";
     if (sp.type === "rooms") {
       items = rooms.filter(function (r) {
         return !q || norm(r.name).indexOf(q) > -1 || norm(r.by).indexOf(q) > -1 || r.tags.some(function (t) { return norm(t).indexOf(q) > -1; });
       }).map(function (r) {
         return '<a class="sr" href="#room-' + r.id + '"><span class="sr-pic"><img src="' + ICON + '" alt=""></span><span><b>' + esc(r.name) + "</b><i>" + esc(r.by) + "</i></span></a>";
       });
+    } else if (sp.type === "events" || sp.type === "inventions") {
+      items = [];
     } else {
       items = players().filter(function (p) { return !q || norm(p.name).indexOf(q) > -1; }).map(function (p) {
         return '<a class="sr" href="#player-' + p.slug + '"><span class="ava" aria-hidden="true">' + esc(p.name.charAt(1)) + "</span><span><b>" + esc(p.name) + "</b><i>Player</i></span></a>";
       });
     }
-    $("search-results").innerHTML = items.length ? items.join("") : '<p class="note" style="padding:10px 6px">No ' + sp.type + " found.</p>";
+    $("search-results").innerHTML = items.length ? items.join("") : '<div class="sp-empty"><svg viewBox="0 0 72 72" fill="none" aria-hidden="true"><rect x="8" y="14" width="40" height="8" rx="4" fill="#2f5a22"/><rect x="14" y="26" width="46" height="8" rx="4" fill="#4f9a35"/><rect x="8" y="38" width="30" height="8" rx="4" fill="#2f5a22"/><circle cx="38" cy="34" r="15" fill="#13200f" stroke="#7ddc5a" stroke-width="4"/><path d="M49 45l12 12" stroke="#7ddc5a" stroke-width="6" stroke-linecap="round"/><text x="38" y="40" text-anchor="middle" font-size="18" font-weight="700" fill="#e8f5e1" font-family="sans-serif">?</text></svg>No results</div>';
   }
   function openSearch() {
     $("search").hidden = false;
@@ -519,7 +501,6 @@
     else if ((m = h.match(/^photo-([a-z0-9-]+)$/)) && (p = photoObj(m[1]))) { key = "photo-" + m[1]; html = photoPage(p); }
     else if (!loadedOnce && /^(room|photo|player)-/.test(h)) { key = "loading"; html = loadingPage(); }
     else if (h === "shop") { key = "shop"; html = soonPage("Shop"); }
-    else if (h === "creator-hub") { key = "hub"; html = soonPage("Creator Hub"); }
     else { var v = views[h] ? h : "feed"; key = "home-" + v; html = homePage(v); }
     $("app").innerHTML = html;
     if (key !== lastKey) { try { window.scrollTo(0, 0); } catch (e) {} lastKey = key; }
@@ -534,6 +515,7 @@
     if (!t) return;
     var a = t.getAttribute("data-act");
     if (a === "search") { toggleSearch(); }
+    else if (a === "sclose") { closeSearch(); $("search-btn").focus(); }
     else if (a === "stype") { sp.type = t.getAttribute("data-v"); renderSearch(); $("search-q").focus(); }
     else if (a === "home") { e.preventDefault(); goHome(); }
     else if (a === "login") { openLogin(); }
@@ -616,6 +598,7 @@
     if (!$("modal").hidden) closeLogin();
     else if (!$("search").hidden) { closeSearch(); $("search-btn").focus(); }
   });
+  $("search").addEventListener("click", function (e) { if (e.target === $("search")) closeSearch(); });
   $("search-q").addEventListener("input", function (e) { sp.q = e.target.value; renderSearch(); });
   $("search-q").addEventListener("keydown", function (e) {
     if (e.key !== "Enter") return;
